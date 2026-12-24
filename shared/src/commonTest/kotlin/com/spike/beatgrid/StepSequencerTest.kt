@@ -11,7 +11,7 @@ class StepSequencerTest {
         val before = seq.state.value.steps[0][1]
         seq.toggleStep(0, 1)
         assertEquals(!before, seq.state.value.steps[0][1])
-        assertEquals(before, seq.state.value.steps[0][0].let { seq.state.value.steps[0][0] })
+        assertTrue(seq.state.value.steps[0][0]) // neighbouring pad untouched (kick on 0)
         seq.toggleStep(0, 1)
         assertEquals(before, seq.state.value.steps[0][1])
     }
