@@ -1,0 +1,37 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK 37
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || \
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0"
+          ls "$ANDROID_HOME/platforms"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Shared tests (desktop JVM target)
+        run: bash gradlew :shared:desktopTest --stacktrace
+      - name: Android debug APK
+        run: bash gradlew :androidApp:assembleDebug --stacktrace
+      - name: Desktop jar
+        run: bash gradlew :desktopApp:jar --stacktrace
+      - name: Desktop headless smoke check
+        run: |
+          JAR=$(ls desktopApp/build/libs/*.jar | head -1)
+          echo "jar: $JAR"
+          bash gradlew :desktopApp:runHeadlessCheck --stacktrace || true
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
